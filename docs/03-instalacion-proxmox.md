@@ -310,7 +310,7 @@ pveum acl list
 pveum role list
 ```
 
-No hay grupos ni permisos heredados. `root@pam` no tiene ninguna asignación en la lista de permisos porque es el superusuario y ya tiene todos los permisos de serie. Los roles que salen son los que trae Proxmox, más `AulaLectura`, que creé para el ejercicio de abajo.
+No hay grupos ni permisos heredados. `root@pam` no tiene ninguna asignación en la lista de permisos porque es el superusuario y ya tiene todos los permisos de serie. Los roles que salen son los que trae Proxmox de serie, `AulaLectura` lo creé después para el ejercicio de abajo.
 
 | Cuenta | Dónde se utiliza | Rol o permisos | Ámbito | Para qué la necesito |
 |---|---|---|---|---|
@@ -446,7 +446,7 @@ Datos medidos:
 | Nodo Proxmox | 3 vCPU (compartidas con las máquinas) | 2 GB reservados | Sistema en `local`  | Proxmox gasta 1,5 GiB sin máquinas, con 2 GB el panel y la consola siguen respondiendo con servidor y cliente encendidos |
 | srv-aso | 2 vCPU | 2 GB | 10 GB en `local-lvm` | Es el servidor del servicio ASO y el que más carga tendrá; mantengo lo del inventario |
 | cli-linux | 1 vCPU | 2 GB | 8 GB en `local-lvm` | Solo hace de cliente para probar el servicio, le bajo a 1 vCPU respecto al inventario para no repartir más CPU de la necesaria |
-| Plantillas, ISO, copias y margen | — | 1,8 GB libres | Plantilla 8 GB en `local-lvm`, ISO en `local`, copias en `backups` | Margen para realizar las siguientes fases |
+| Plantillas, ISO, copias y margen | — | 1,8 GB libres | Plantilla 8 GB en `local-lvm`, ISO en `local`, copias en `backups` y en `copias-disco` | Margen para realizar las siguientes fases |
 | Anfitrión (CLASE) | 5 hilos | ~7 GB | 138 GB libres en el disco real | Que LliureX y VirtualBox no se queden sin recursos |
 
 Comprobación de que cabe:
@@ -479,5 +479,11 @@ Repositorios del nodo, los enterprise desactivados y `pve-no-subscription` activ
 ![apt update sin errores](../evidencias/capturas-o-salidas/22.png)
 
 `apt update` sin errores, descarga de Debian y de `download.proxmox.com`.
+
+### Comprobado y pendiente
+
+He comprobado que el panel es accesible desde el anfitrión, que el nodo tiene la red prevista y resuelve nombres, que los repositorios funcionan sin errores, que los almacenamientos `local`, `local-lvm`, `backups` y `copias-disco` están activos, que el disco nuevo sigue montado después de reiniciar, que el acceso limitado de `alumno-lectura@pve` funciona como se esperaba y que el reparto de recursos deja margen para continuar.
+
+Pendiente: Borrar `alumno-lectura@pve` y el rol `AulaLectura` si el profesor indica que no se van a usar más.
 
 [Volver al indice](../README.md)
