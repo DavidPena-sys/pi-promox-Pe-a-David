@@ -299,17 +299,110 @@ DNS configurado, resolución de nombres correcta, ping bloqueado por el NAT y `a
 
 ### 3. Accesos administrativos
 
-Revisé las cuentas en *Datacenter > Permissions > Users* y desde la consola del nodo.
+#### Cuentas, grupos y permisos
 
-| Cuenta | Realm | Estado | Permisos | Uso |
-|---|---|---|---|---|
-| `root@pam` | `pam` (usuario Linux del nodo) | Activa, sin caducidad, sin TFA | Todos (superusuario) | Administrar el nodo desde el panel web y la consola |
-
-`root@pam` es la única cuenta del nodo. Es el usuario `root` del Debian sobre el que está Proxmox, y su contraseña es la que puse en el instalador. Tiene todos los permisos sobre el nodo, las máquinas, el almacenamiento, la red y los usuarios, sin necesitar ninguna regla: por eso `pveum acl list` sale vacío. En clase no se ha pedido crear ningún usuario ni rol, así que no he añadido ninguno.
+Revisé las cuentas en Datacenter > Permisos > Usuarios, los grupos en Permisos > Grupos y las asignaciones en Permisos, y lo comprobé desde la consola del nodo.
 
 ```bash
 pveum user list
+pveum group list
 pveum acl list
+pveum role list
+```
+
+No hay grupos ni permisos heredados. `root@pam` no tiene ninguna asignación en la lista de permisos porque es el superusuario y ya tiene todos los permisos de serie. Los roles que salen son los que trae Proxmox, más `AulaLectura`, que creé para el ejercicio de abajo.
+
+| Cuenta | Dónde se utiliza | Rol o permisos | Ámbito | Para qué la necesito |
+|---|---|---|---|---|
+| `root@pam` | Panel de Proxmox y consola del nodo | Administración completa | Todo el nodo (/), sin asignación porque es el superusuario | Instalar, configurar y recuperar el nodo |
+| `alumno-lectura@pve` | Panel de Proxmox | Ninguno ahora, en la prueba tuvo `AulaLectura`, solo `Sys.Audit` | Durante la prueba, `/nodes/pve-pena` sin propagar | Probar un acceso limitado de solo lectura |
+
+Solo uso de momento `root@pam` para administrar el nodo. No es una cuenta limitada, es el superusuario y puede hacer de todo, por ejemplo borrar máquinas, apagar el nodo o cambiar la red, así que hay que usarla con cuidado. Los usuarios de dentro de `srv-aso` y `cli-linux` son otra cosa, sirven para entrar en cada máquina y no en el panel de Proxmox, así que los documentaré cuando cree las máquinas.
+
+![Grupos](../evidencias/capturas-o-salidas/36.png)
+
+Permisos > Grupos, no hay ningún grupo creado.
+
+![Cuentas, grupos, permisos y roles](../evidencias/capturas-o-salidas/37.png)
+
+`pveum user list`, `group list`, `acl list` y `role list` antes del ejercicio, solo `root@pam`, sin grupos ni asignaciones y los roles de serie.
+
+#### Ejercicio: acceso limitado
+
+Hice el ejercicio con la sesión de `root@pam` abierta en una ventana y la cuenta limitada en una ventana privada, sin tocar los permisos de `root@pam`.
+
+1. Creé el usuario `alumno-lectura` en el dominio `pve`, habilitado y sin grupos.
+2. Entré con él sin ningún rol. Puede iniciar sesión, pero el nodo no muestra datos y su menú solo tiene Buscar, Historial de tareas y Suscripción, no aparece Resumen.
+3. Creé el rol `AulaLectura` solo con `Sys.Audit`, que es el permiso para ver el estado del sistema.
+4. Lo asigné a `alumno-lectura@pve` en la ruta `/nodes/pve-pena` sin propagar. Cerré la sesión de prueba y volví a entrar, y ya podía ver el Resumen del nodo.
+5. Probé dos consultas a la API desde la ventana privada, `status` y `syslog`.
+6. Quité la asignación y volví a cargar el estado del nodo con la misma sesión.
+
+| Cuenta y situación | Prueba | Resultado previsto | Resultado obtenido y explicación |
+|---|---|---|---|
+| `alumno-lectura@pve`, sin ACL | Iniciar sesión | Permitido, sin acceso al estado del nodo | Permitido. Entra y sale su usuario arriba, pero el nodo no muestra datos y no tiene la opción Resumen |
+| Con `AulaLectura` en el nodo | Consultar `status` | Permitido | Permitido. Devuelve el JSON con `uptime`, `cpu`, `memory` y `loadavg`, porque tiene `Sys.Audit` |
+| Con `AulaLectura` en el nodo | Consultar `syslog` | Denegado, HTTP 403 | Denegado. Sale `Permission check failed (/nodes/pve-pena, Sys.Syslog)`, porque el rol no tiene `Sys.Syslog` |
+| Tras retirar la asignación | Consultar `status` | Denegado, HTTP 403 | Denegado. Sale `Permission check failed (/nodes/pve-pena, Sys.Audit) (403)`. La cuenta sigue existiendo y la sesión abierta, lo que he quitado es el permiso |
+
+```text
+https://192.168.56.20:8006/api2/json/nodes/pve-pena/status
+https://192.168.56.20:8006/api2/json/nodes/pve-pena/syslog?limit=1
+```
+
+Estado final: la cuenta `alumno-lectura@pve` y el rol `AulaLectura` siguen creados, pero sin ninguna asignación, así que la cuenta no puede ver el nodo.
+
+![Crear usuario](../evidencias/capturas-o-salidas/38.png)
+
+Creación de `alumno-lectura` en el dominio `pve`, sin grupos.
+
+![Usuarios](../evidencias/capturas-o-salidas/39.png)
+
+Lista de usuarios con `root@pam` y `alumno-lectura@pve`.
+
+![Sin rol](../evidencias/capturas-o-salidas/40.png)
+
+Sesión de `alumno-lectura@pve` sin rol, el nodo sale sin datos.
+
+![Nodo sin Resumen](../evidencias/capturas-o-salidas/41.png)
+
+Sin rol, el menú del nodo no tiene Resumen.
+
+![Crear rol](../evidencias/capturas-o-salidas/42.png)
+
+Creación del rol `AulaLectura` solo con `Sys.Audit`.
+
+![Asignar permiso](../evidencias/capturas-o-salidas/43.png)
+
+Asignación de `AulaLectura` a `alumno-lectura@pve` en `/nodes/pve-pena`, sin propagar.
+
+![Lista de permisos](../evidencias/capturas-o-salidas/44.png)
+
+La asignación en la lista de permisos.
+
+![Resumen con rol](../evidencias/capturas-o-salidas/45.png)
+
+Con el rol, `alumno-lectura@pve` ya ve el Resumen del nodo.
+
+![status permitido](../evidencias/capturas-o-salidas/46.png)
+
+Consulta a `status` permitida, devuelve los datos del nodo en JSON.
+
+![syslog denegado](../evidencias/capturas-o-salidas/47.png)
+
+Consulta a `syslog` denegada por falta de `Sys.Syslog`.
+
+![Permiso retirado](../evidencias/capturas-o-salidas/48.png)
+
+Lista de permisos vacía después de quitar la asignación.
+
+![status denegado](../evidencias/capturas-o-salidas/49.png)
+
+Después de quitar el permiso, el estado del nodo da error 403 por falta de `Sys.Audit`.
+
+#### Firewall y aislamiento
+
+```bash
 pve-firewall status
 ```
 
@@ -321,13 +414,13 @@ Aislamiento del laboratorio:
 - `srv-aso` y `cli-linux` irán en `vmbr1`, aislados de la red del centro.
 - Las contraseñas no aparecen en las capturas ni en el repositorio.
 
-![Usuarios](../evidencias/capturas-o-salidas/17.png)
+![Usuarios iniciales](../evidencias/capturas-o-salidas/17.png)
 
-Usuarios del nodo en *Datacenter > Permissions > Users*: solo `root@pam`, activo y sin caducidad.
+Usuarios del nodo al empezar la fase, solo `root@pam`.
 
 ![Cuentas, permisos y firewall](../evidencias/capturas-o-salidas/18.png)
 
-Salida de `pveum user list` (solo `root@pam`), `pveum acl list`, sin reglas, porque `root` tiene todos los permisos y `pve-firewall status`, firewall desactivado.
+Salida de `pveum user list`, `pveum acl list` y `pve-firewall status` al empezar la fase, firewall desactivado.
 
 ### 4. Reparto de recursos
 
