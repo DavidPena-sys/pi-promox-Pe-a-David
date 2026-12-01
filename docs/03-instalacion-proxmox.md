@@ -130,7 +130,7 @@ Revisé los almacenamientos en Datacenter > Storage y desde la consola del nodo.
 | `backups` | Directorio | /srv/backups | pve-root (sda3) | Backup | 24 GiB |
 | `copias-disco` | Directorio | /mnt/pve/copias-disco | sdb1 (pve-datos.vdi) | Backup | 19 GiB |
 
-`local` y `backups` están los dos en `pve-root`, por eso tienen el mismo espacio libre. Aunque salgan tres almacenamientos no hay tres discos, todos salen del mismo `sda`.
+`local` y `backups` están los dos en `pve-root`, por eso tienen el mismo espacio libre. Aunque salgan cuatro almacenamientos solo hay dos discos, `local`, `local-lvm` y `backups` salen de `sda`, y `copias-disco` del disco nuevo `sdb`, que explico en la ampliación.
 
 ```bash
 # Ver los almacenamientos y su espacio
