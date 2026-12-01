@@ -63,4 +63,14 @@ commit dentro de su entrada de bitacora.
 - Incidencias y solucion o estado pendiente: el error 401 de los repositorios enterprise queda solucionado.
 - Siguiente paso: completar lo nuevo de la fase 4 y empezar la fase 5.
 
+## Sesion 06 - 01/12/2026
+
+- Objetivo: completar la fase 4 con todo lo que añadió el profesor al enunciado, identificación de discos, almacenamientos, segundo disco, cuentas y acceso limitado.
+- Acciones realizadas: he identificado los discos del nodo con `lsblk`, `findmnt /`, `pvs`, `vgs` y `lvs`, y he hecho la tabla de discos y la de almacenamientos con su backend, pool y disco. He probado la subida de ISO en `local` y he comprobado el destino de copias con `findmnt -T` y `df -h`. He añadido un segundo disco `pve-datos.vdi` de 20 GB, he creado en él el directorio `copias-disco` en ext4 para copias y lo he comprobado antes y después de reiniciar. He revisado usuarios, grupos, permisos y roles, y he hecho el ejercicio de acceso limitado con `alumno-lectura@pve` y el rol `AulaLectura`. He añadido una frase de comprobado y pendiente en cada bloque.
+- Decisiones y motivos: uso `backups` y `copias-disco` como destinos de copias, el segundo en un disco aparte del sistema. El rol `AulaLectura` solo tiene `Sys.Audit` y lo asigné en `/nodes/pve-pena` sin propagar, para limitar el acceso solo a ver el nodo. La red se queda como la diseñé en la fase 2.
+- Pruebas y resultados: `copias-disco` sigue montado en `/dev/sdb1` y activo después de reiniciar. Con `AulaLectura`, `alumno-lectura@pve` puede consultar `status` pero no `syslog`. Al quitar la asignación, `status` da error 403 por falta de `Sys.Audit`.
+- Documentos o evidencias: [Instalación y configuración base de Proxmox](03-instalacion-proxmox.md) y las capturas 23 a 49.
+- Incidencias y solucion o estado pendiente: la cuenta `alumno-lectura@pve` y el rol `AulaLectura` siguen creados sin ninguna asignación. Pendiente de borrarlos si el profesor indica que no se usan más.
+- Siguiente paso: Fase 5, crear la plantilla Linux y probar el clonado.
+
 [Volver al indice](../README.md)
