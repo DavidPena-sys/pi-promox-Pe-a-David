@@ -253,6 +253,8 @@ Lista de almacenamientos con `copias-disco` añadido.
 
 Las mismas comprobaciones después de reiniciar el nodo, el disco sigue montado y activo.
 
+**Comprobado y pendiente:** he identificado el disco del nodo y sus volúmenes, he relacionado cada almacenamiento con su disco y su contenido, y he comprobado que `backups` y `copias-disco` están activos, este último también después de reiniciar.
+
 ### 2. Red
 
 Revisé la red en pve-pena > System > Network y desde la consola del nodo.
@@ -296,6 +298,8 @@ Salida de `ip -br addr` e `ip route`: los dos bridges UP y la ruta por defecto p
 ![DNS y repositorio](../evidencias/capturas-o-salidas/16.png)
 
 DNS configurado, resolución de nombres correcta, ping bloqueado por el NAT y `apt update` con los repositorios de Debian funcionando y los enterprise con error 401.
+
+**Comprobado y pendiente:** las IPs, la máscara y el gateway coinciden con el diseño, cada interfaz está relacionada con su adaptador de VirtualBox, el panel abre desde el anfitrión y el nodo resuelve nombres y descarga paquetes. No queda nada pendiente de la red, el error de los repositorios se arregló en el punto 5.
 
 ### 3. Accesos administrativos
 
@@ -422,6 +426,8 @@ Usuarios del nodo al empezar la fase, solo `root@pam`.
 
 Salida de `pveum user list`, `pveum acl list` y `pve-firewall status` al empezar la fase, firewall desactivado.
 
+**Comprobado y pendiente:** he revisado las cuentas, los grupos y los permisos, y el acceso limitado de `alumno-lectura@pve` funciona como se esperaba, lee el estado con `Sys.Audit`, no puede leer el syslog y pierde el acceso al quitarle el permiso. Queda pendiente borrar la cuenta y el rol si el profesor indica que no se van a usar más.
+
 ### 4. Reparto de recursos
 
 Partí del presupuesto del inventario y lo ajusté con lo que he medido tras instalar.
@@ -464,6 +470,8 @@ Hilos y RAM del anfitrión PC Clase (`nproc` y `free -h`).
 
 vCPU y RAM del nodo Proxmox sin máquinas encendidas: 3 vCPU y 1,5 GiB usados de 7,8 GiB.
 
+**Comprobado y pendiente:** el reparto deja margen de RAM y disco en el nodo y en el anfitrión para tener `srv-aso` y `cli-linux` encendidas a la vez. Queda pendiente comprobarlo de verdad cuando cree las máquinas más adelante.
+
 ### 5. Repositorios
 
 Los repositorios enterprise de Proxmox (`pve-enterprise` y `ceph-squid`) daban `401 Unauthorized` porque necesitan suscripción. Siguiendo la indicación del profesor, los desactivé en pve-pena > Actualizaciones > Repositorios y añadí el repositorio `pve-no-subscription`. Ahora `apt update` descarga todo sin errores, incluido `download.proxmox.com`.
@@ -479,6 +487,8 @@ Repositorios del nodo, los enterprise desactivados y `pve-no-subscription` activ
 ![apt update sin errores](../evidencias/capturas-o-salidas/22.png)
 
 `apt update` sin errores, descarga de Debian y de `download.proxmox.com`.
+
+**Comprobado y pendiente:** los repositorios enterprise están desactivados, `pve-no-subscription` está activo y `apt update` termina sin errores. No queda nada pendiente.
 
 ### Comprobado y pendiente
 
