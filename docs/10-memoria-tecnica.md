@@ -46,7 +46,7 @@ El nodo tiene dos bridges: `vmbr0` (10.0.2.20/24) sobre el adaptador NAT de Virt
 
 ## Instalacion y configuracion de Proxmox
 
-Se instaló Proxmox VE 9.2 en una VM de 3 vCPU, 8 GB de RAM y 80 GB de disco, y se añadió `vmbr1` a mano. Se comprobaron el panel, la red, el DNS y KVM. En la configuración base se creó el almacenamiento `backups`, se revisaron las cuentas y se repartieron los recursos, 2 GB para el nodo, `srv-aso` con 2 vCPU, 2 GB y 10 GB, y `cli-linux` con 1 vCPU, 2 GB y 8 GB.
+Se instaló Proxmox VE 9.2 en una VM de 3 vCPU, 8 GB de RAM y 80 GB de disco, y se añadió `vmbr1` a mano. Se comprobaron el panel, la red, el DNS y KVM. En la configuración base se identificaron los discos y los almacenamientos, se creó el almacenamiento `backups` y se añadió un segundo disco virtual de 20 GB con el directorio `copias-disco`, para tener las copias fuera del disco del sistema. Se revisaron las cuentas y se probó un acceso limitado con `alumno-lectura@pve` y un rol solo con `Sys.Audit`, que puede ver el estado del nodo pero no el registro del sistema. Los recursos se repartieron así, 2 GB para el nodo, `srv-aso` con 2 vCPU, 2 GB y 10 GB, y `cli-linux` con 1 vCPU, 2 GB y 8 GB.
 
 [Procedimiento](03-instalacion-proxmox.md)
 
@@ -76,7 +76,7 @@ Se instaló Proxmox VE 9.2 en una VM de 3 vCPU, 8 GB de RAM y 80 GB de disco, y 
 - El nodo se llama `pve-pena` porque el hostname no admite la ñ.
 - El `ping` no sale del nodo por la limitación del NAT de VirtualBox con ICMP, la conexión se comprueba con `getent hosts` y `apt update`.
 - Los repositorios enterprise de Proxmox dan error 401 porque necesitan suscripción. Se desactivaron y se añadio `pve-no-subscription`, y ahora `apt update` termina sin ningún error.
-- Las copias están en el mismo disco que el laboratorio, queda anotado como riesgo.
+- Las copias de `backups` están en el mismo disco que el sistema. Para separarlas se añadió `copias-disco` en un segundo disco, pero los dos VDI siguen en el mismo disco físico del equipo de clase, así que queda anotado como riesgo.
 
 [Bitacora](00-bitacora.md)
 
