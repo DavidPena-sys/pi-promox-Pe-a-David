@@ -101,15 +101,15 @@ El nodo solo tiene un disco, `sda`, que es el `pve-pena.vdi` de VirtualBox, en e
 
 | Dispositivo | Tamaño | Tipo | Uso | Corresponde a |
 |---|---|---|---|---|
-| `sda` | 80G | Disco | Disco del nodo | `pve-pena.vdi` |
-| `sda1` | 1007K | Partición | Arranque BIOS | `pve-pena.vdi` |
-| `sda2` | 512M | Partición vfat | Arranque EFI | `pve-pena.vdi` |
-| `sda3` | 79,5G | Partición LVM | Volumen físico del grupo `pve` (9,88G sin asignar) | `pve-pena.vdi` |
-| `pve-root` | 29,93G | Volumen lógico, ext4 | Sistema `/`, `local` y `backups` | `pve-pena.vdi` |
-| `pve-data` | 29,93G | Thin pool | `local-lvm`, discos de las VM (Data 0 %, Meta 1,58 %) | `pve-pena.vdi` |
-| `pve-swap` | 7,75G | Volumen lógico | Swap | `pve-pena.vdi` |
+| `sda` | 80G | Disco | Disco del nodo | pve-pena.vdi |
+| `sda1` | 1007K | Partición | Arranque BIOS | pve-pena.vdi |
+| `sda2` | 512M | Partición vfat | Arranque EFI | pve-pena.vdi |
+| `sda3` | 79,5G | Partición LVM | Volumen físico del grupo pve | pve-pena.vdi |
+| `pve-root` | 29,93G | Volumen lógico, ext4 | Sistema /,local y backups | pve-pena.vdi |
+| `pve-data` | 29,93G | Thin pool | local-lvm, discos de las VM | pve-pena.vdi |
+| `pve-swap` | 7,75G | Volumen lógico | Swap | pve-pena.vdi |
 
-Con `findmnt /` se ve que la raíz está en `/dev/mapper/pve-root`, y en el árbol de `lsblk` se ve que ese volumen está dentro de `sda3`, que es parte de `sda`. Entre `root`, `data`, `swap`, los 9,88G libres y los metadatos se llenan los 80 GB del disco. En el panel pone 85,90 GB y en `lsblk` 80G porque uno usa GB y el otro GiB, pero es lo mismo.
+Con `findmnt /` se ve que la raíz está en `/dev/mapper/pve-root`, y en el árbol de `lsblk` se ve que ese volumen está dentro de `sda3`, que es parte de `sda`. Entre `root`, `data`, `swap`, los 9,88G libres y los metadatos se llenan los 80 GB del disco. En el panel pone 85,90 GB y en `lsblk` 80G porque uno usa GB y el otro GiB, pero es lo mismo realmente.
 
 ![Discos en consola](../evidencias/capturas-o-salidas/23.png)
 
@@ -125,9 +125,9 @@ Revisé los almacenamientos en Datacenter > Storage y desde la consola del nodo.
 
 | Almacenamiento | Backend | Ruta o pool real | Disco que lo sostiene | Contenido habilitado | Espacio disponible |
 |---|---|---|---|---|---|
-| `local` | Directorio | `/var/lib/vz` | `pve-root` (`sda3`) | Backup, Import, ISO image, Container template | 24 GiB |
-| `local-lvm` | LVM-Thin | Grupo `pve`, thin pool `data` | `pve-data` (`sda3`) | Disk image, Container | 30 GiB |
-| `backups` | Directorio | `/srv/backups` | `pve-root` (`sda3`) | Backup | 24 GiB |
+| `local` | Directorio | /var/lib/vz | pve-root (sda3) | Backup, Import, ISO image, Container template | 24 GiB |
+| `local-lvm` | LVM-Thin | Grupo pve, thin pool data | pve-data (sda3) | Disk image, Container | 30 GiB |
+| `backups` | Directorio | /srv/backups | pve-root (sda3) | Backup | 24 GiB |
 
 `local` y `backups` están los dos en `pve-root`, por eso tienen el mismo espacio libre. Aunque salgan tres almacenamientos no hay tres discos, todos salen del mismo `sda`.
 
@@ -137,13 +137,13 @@ pvesm status
 df -h
 ```
 
-En `df -h`, `local` y `backups` aparecen dentro de `/dev/mapper/pve-root`, porque los dos son carpetas de `/`. `local-lvm` no sale en `df` porque es un thin pool que no se monta, los discos de las máquinas se crean como volúmenes dentro de él.
+En `df -h`, `local` y `backups` aparecen dentro de `/dev/mapper/pve-root`, porque los dos son carpetas de `/`. `local-lvm` no sale en `df` porque no es una carpeta, es un thin pool, un espacio reservado en LVM del que se van sacando los discos de las máquinas según se crean. Como no tiene sistema de archivos no se monta, y por eso `df` no lo ve.
 
-Subir una ISO: en `local` > Imágenes ISO sí me deja abrir la ventana para cargar una ISO, porque es un directorio y admite ISO. En `local-lvm` no sale esa opción, solo Discos de la VM y Volúmenes de CT. Un pool LVM-thin no sirve para guardar una ISO porque no tiene sistema de archivos, solo reparte espacio para crear discos, y una ISO es un archivo que tiene que ir en una carpeta.
+Subir una ISO, en `local` > Imágenes ISO sí me deja abrir la ventana para cargar una ISO, porque es un directorio y admite ISO. En `local-lvm` no sale esa opción, solo Discos de la VM y Volúmenes de CT. Un pool LVM-thin no sirve para guardar una ISO porque no tiene sistema de archivos, solo reparte espacio para crear discos, y una ISO es un archivo que tiene que ir en una carpeta.
 
 ![Almacenamientos en el panel](../evidencias/capturas-o-salidas/9.png)
 
-Almacenamientos del nodo en Datacenter > Storage: `backups`, `local` y `local-lvm`, con el contenido que admite cada uno.
+Almacenamientos del nodo en Datacenter > Storage, `backups`, `local` y `local-lvm`, con el contenido que admite cada uno.
 
 ![pvesm status y df -h](../evidencias/capturas-o-salidas/10.png)
 
@@ -159,7 +159,7 @@ Ventana para cargar una ISO en `local`, que sí admite ISO.
 
 #### Destino de las copias
 
-Ya tenía creado el almacenamiento `backups` en `/srv/backups` con contenido Backup, así que uso ese para las copias y no creo otro.
+El almacenamiento `backups` en `/srv/backups`, con contenido Backup, lo creé en la sesión anterior con los comandos de abajo, así que uso ese para las copias y no creo otro. Ahora he comprobado dónde está con `findmnt -T` y `df -h`.
 
 ```bash
 # Crear el almacenamiento de backups
@@ -172,7 +172,7 @@ findmnt -T /srv/backups
 df -h /srv/backups
 ```
 
-Con `findmnt -T` se ve que `/srv/backups` no tiene un disco propio, está dentro de `/dev/mapper/pve-root`, el mismo volumen que el sistema. Tiene 24G libres de 30G. La copia de verdad se hará en la fase 9.
+Con `findmnt -T` se ve que `/srv/backups` no tiene un disco propio, está dentro de `/dev/mapper/pve-root`, el mismo volumen que el sistema. Tiene 24G libres de 30G.
 
 ![Almacenamiento de backups](../evidencias/capturas-o-salidas/11.png)
 
@@ -189,7 +189,7 @@ ls -lh ~/"VirtualBox VMs"/pve-pena/
 df -h ~/"VirtualBox VMs"
 ```
 
-El disco `pve-pena.vdi` es dinámico: ahora ocupa 4,2 GB y puede crecer hasta 80 GB. En el disco real del anfitrión quedan 138 GB libres, así que hay espacio de sobra para que crezca.
+El disco `pve-pena.vdi` es dinámico, ahora ocupa 4,2 GB y puede crecer hasta 80 GB. En el disco real del anfitrión quedan 138 GB libres, así que hay espacio de sobra para que crezca.
 
 Advertencia: Las copias de `backups` se guardan en el mismo VDI y en el mismo disco físico que el laboratorio. Si ese disco falla, se perderían a la vez las máquinas y sus copias. En un entorno real las copias deberían ir a otro disco o a otro equipo.
 
@@ -203,8 +203,8 @@ Revisé la red en pve-pena > System > Network y desde la consola del nodo.
 
 | Interfaz | Tipo | Puerto | IP | Gateway | Adaptador de VirtualBox | Función |
 |---|---|---|---|---|---|---|
-| `nic0` | Tarjeta de red | — | — | — | Adaptador 1 (NAT) | Puerto de `vmbr0` |
-| `nic1` | Tarjeta de red | — | — | — | Adaptador 2 (solo-anfitrión) | Puerto de `vmbr1` |
+| `nic0` | Tarjeta de red | — | — | — | Adaptador 1 (NAT) | Puerto de vmbr0 |
+| `nic1` | Tarjeta de red | — | — | — | Adaptador 2 (solo-anfitrión) | Puerto de vmbr1 |
 | `vmbr0` | Bridge | `nic0` | 10.0.2.20/24 | 10.0.2.2 | NAT | Salida a Internet |
 | `vmbr1` | Bridge | `nic1` | 192.168.56.20/24 | — | Solo-anfitrión | Gestión y red del laboratorio |
 
@@ -288,7 +288,7 @@ free -h
 ```
 
 Datos medidos:
-- Anfitrión (CLASE): 8 hilos y 15 GiB de RAM. Le doy a la VM `pve-pena` 3 vCPU y 8 GB, así que quedan 5 hilos y unos 7 GB para LliureX y VirtualBox.
+- Anfitrión, PC de clase: 8 hilos y 15 GiB de RAM. Le doy a la VM `pve-pena` 3 vCPU y 8 GB, así que quedan 5 hilos y unos 7 GB para LliureX y VirtualBox.
 - Nodo `pve-pena`: 3 vCPU y 7,8 GiB de RAM. Sin ninguna máquina encendida, Proxmox gasta 1,5 GiB.
 - Almacenamiento: `local-lvm` tiene unos 30 GiB para discos de máquinas, y `local`/`backups` unos 24 GiB libres.
 
