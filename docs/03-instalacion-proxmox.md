@@ -128,6 +128,7 @@ Revisé los almacenamientos en Datacenter > Storage y desde la consola del nodo.
 | `local` | Directorio | /var/lib/vz | pve-root (sda3) | Backup, Import, ISO image, Container template | 24 GiB |
 | `local-lvm` | LVM-Thin | Grupo pve, thin pool data | pve-data (sda3) | Disk image, Container | 30 GiB |
 | `backups` | Directorio | /srv/backups | pve-root (sda3) | Backup | 24 GiB |
+| `copias-disco` | Directorio | /mnt/pve/copias-disco | sdb1 (pve-datos.vdi) | Backup | 19 GiB |
 
 `local` y `backups` están los dos en `pve-root`, por eso tienen el mismo espacio libre. Aunque salgan tres almacenamientos no hay tres discos, todos salen del mismo `sda`.
 
@@ -196,6 +197,61 @@ Advertencia: Las copias de `backups` se guardan en el mismo VDI y en el mismo di
 ![Espacio del anfitrión](../evidencias/capturas-o-salidas/12.png)
 
 Tamaño actual del VDI y espacio libre en el disco del anfitrión.
+
+#### Ampliación: segundo disco virtual
+
+Como se ha pedido en clase, añadí un segundo disco al nodo para tener las copias en un disco distinto al del sistema.
+
+1. Guardé la salida de `lsblk` de antes y apagué Proxmox desde el panel.
+2. Con la máquina apagada, en VirtualBox > Configuración > Almacenamiento añadí al controlador SATA un disco nuevo, `pve-datos.vdi`, de 20 GB y reservado dinámicamente. El VDI de instalación lo dejé igual.
+3. Arranqué Proxmox y repetí `lsblk`. El disco nuevo es `sdb`, de 20G y sin particiones. Lo comprobé por el tamaño y porque en pve-pena > Discos sale sin usar y con un serial distinto al de `sda`.
+4. En pve-pena > Discos > Directorio > Crear: Directorio elegí solo `/dev/sdb`, ext4, el nombre `copias-disco` y Agregar almacenamiento marcado.
+5. En Datacenter > Storage edité `copias-disco` para que solo tenga contenido Respaldo, limitado al nodo `pve-pena` y sin compartir.
+6. Comprobé el montaje, reinicié el nodo y lo volví a comprobar.
+
+```bash
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+lsblk -f
+findmnt --mountpoint /mnt/pve/copias-disco
+df -h /mnt/pve/copias-disco
+pvesm status
+```
+
+Proxmox creó la partición `sdb1`, la formateó en ext4 y la montó en `/mnt/pve/copias-disco`. `findmnt` muestra que ese directorio está en `/dev/sdb1`, no en `pve-root` como `backups`. Tiene 20G y 19G libres. Después de reiniciar sigue montado igual y `copias-disco` sale como activo, así que el montaje se mantiene.
+
+Ahora hay dos destinos de copias, `backups` en el disco del sistema y `copias-disco` en el disco nuevo. Aun así, los dos VDI están guardados en el mismo disco físico del equipo de clase, así que esto separa las copias dentro del nodo pero no protege si falla el disco del anfitrión.
+
+![Segundo disco en VirtualBox](../evidencias/capturas-o-salidas/28.png)
+
+Configuración de VirtualBox con la máquina apagada, `pve-datos.vdi` de 20 GB en el puerto SATA 1 junto a `pve-pena.vdi`.
+
+![lsblk con el disco nuevo](../evidencias/capturas-o-salidas/29.png)
+
+`lsblk` después de arrancar, aparece `sdb` de 20G sin particiones.
+
+![Disco nuevo en el panel](../evidencias/capturas-o-salidas/30.png)
+
+pve-pena > Discos, `/dev/sdb` sin usar y con un serial distinto al de `sda`.
+
+![Crear directorio](../evidencias/capturas-o-salidas/31.png)
+
+Creación del directorio `copias-disco` en `/dev/sdb` con ext4.
+
+![Editar copias-disco](../evidencias/capturas-o-salidas/32.png)
+
+`copias-disco` con contenido Respaldo, solo para el nodo `pve-pena` y sin compartir.
+
+![Almacenamientos con copias-disco](../evidencias/capturas-o-salidas/33.png)
+
+Lista de almacenamientos con `copias-disco` añadido.
+
+![Comprobación del montaje](../evidencias/capturas-o-salidas/34.png)
+
+`lsblk -f`, `findmnt`, `df -h` y `pvesm status`, `sdb1` montado en `/mnt/pve/copias-disco` y `copias-disco` activo.
+
+![Comprobación tras reiniciar](../evidencias/capturas-o-salidas/35.png)
+
+Las mismas comprobaciones después de reiniciar el nodo, el disco sigue montado y activo.
 
 ### 2. Red
 
