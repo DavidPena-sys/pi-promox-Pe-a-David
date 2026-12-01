@@ -85,28 +85,102 @@ He conseguido instalar Proxmox dentro de VirtualBox y entrar al panel web desde 
 
 ### 1. Almacenamiento
 
-Revisé los almacenamientos en Datacenter > Storage y desde la consola del nodo. Además creé un almacenamiento solo para copias de seguridad.
+#### Discos del nodo
 
-| ID | Tipo | Ruta | Contenido que admite | Total | Libre | Para qué lo uso |
-|---|---|---|---|---|---|---|
-| `local` | Directorio | `/var/lib/vz` | Backup, Import, ISO image, Container template | 29 GiB | 24 GiB | ISO de instalación y plantillas |
-| `local-lvm` | LVM-Thin | (volumen LVM) | Disk image, Container | 30 GiB | 30 GiB | Discos de `srv-aso` y `cli-linux` |
-| `backups` | Directorio | `/srv/backups` | Backup | 29 GiB | 24 GiB | Copias de seguridad |
+Revisé los discos en pve-pena > Discos y desde la consola del nodo.
 
-`local-lvm` es el almacenamiento para los discos de las máquinas y no admite ni ISO ni copias, para eso están `local` y `backups`.
+```bash
+lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+findmnt /
+pvs
+vgs
+lvs -o lv_name,vg_name,lv_size,segtype,data_percent,metadata_percent
+```
+
+El nodo solo tiene un disco, `sda`, que es el `pve-pena.vdi` de VirtualBox, en el panel sale como `VBOX_HARDDISK`. Ese VDI es un archivo que está guardado en el disco real del equipo de clase, así que hay dos niveles, el disco que ve Proxmox y el disco físico del anfitrión.
+
+| Dispositivo | Tamaño | Tipo | Uso | Corresponde a |
+|---|---|---|---|---|
+| `sda` | 80G | Disco | Disco del nodo | `pve-pena.vdi` |
+| `sda1` | 1007K | Partición | Arranque BIOS | `pve-pena.vdi` |
+| `sda2` | 512M | Partición vfat | Arranque EFI | `pve-pena.vdi` |
+| `sda3` | 79,5G | Partición LVM | Volumen físico del grupo `pve` (9,88G sin asignar) | `pve-pena.vdi` |
+| `pve-root` | 29,93G | Volumen lógico, ext4 | Sistema `/`, `local` y `backups` | `pve-pena.vdi` |
+| `pve-data` | 29,93G | Thin pool | `local-lvm`, discos de las VM (Data 0 %, Meta 1,58 %) | `pve-pena.vdi` |
+| `pve-swap` | 7,75G | Volumen lógico | Swap | `pve-pena.vdi` |
+
+Con `findmnt /` se ve que la raíz está en `/dev/mapper/pve-root`, y en el árbol de `lsblk` se ve que ese volumen está dentro de `sda3`, que es parte de `sda`. Entre `root`, `data`, `swap`, los 9,88G libres y los metadatos se llenan los 80 GB del disco. En el panel pone 85,90 GB y en `lsblk` 80G porque uno usa GB y el otro GiB, pero es lo mismo.
+
+![Discos en consola](../evidencias/capturas-o-salidas/23.png)
+
+Salida de `lsblk`, `findmnt /`, `pvs`, `vgs` y `lvs`, un disco `sda` con el grupo `pve` y los volúmenes `root`, `data` y `swap`.
+
+![Discos en el panel](../evidencias/capturas-o-salidas/24.png)
+
+Discos del nodo en pve-pena > Discos, `/dev/sda` con modelo `VBOX_HARDDISK` y sus tres particiones.
+
+#### Almacenamientos de Proxmox
+
+Revisé los almacenamientos en Datacenter > Storage y desde la consola del nodo.
+
+| Almacenamiento | Backend | Ruta o pool real | Disco que lo sostiene | Contenido habilitado | Espacio disponible |
+|---|---|---|---|---|---|
+| `local` | Directorio | `/var/lib/vz` | `pve-root` (`sda3`) | Backup, Import, ISO image, Container template | 24 GiB |
+| `local-lvm` | LVM-Thin | Grupo `pve`, thin pool `data` | `pve-data` (`sda3`) | Disk image, Container | 30 GiB |
+| `backups` | Directorio | `/srv/backups` | `pve-root` (`sda3`) | Backup | 24 GiB |
+
+`local` y `backups` están los dos en `pve-root`, por eso tienen el mismo espacio libre. Aunque salgan tres almacenamientos no hay tres discos, todos salen del mismo `sda`.
 
 ```bash
 # Ver los almacenamientos y su espacio
 pvesm status
 df -h
+```
 
+En `df -h`, `local` y `backups` aparecen dentro de `/dev/mapper/pve-root`, porque los dos son carpetas de `/`. `local-lvm` no sale en `df` porque es un thin pool que no se monta, los discos de las máquinas se crean como volúmenes dentro de él.
+
+Subir una ISO: en `local` > Imágenes ISO sí me deja abrir la ventana para cargar una ISO, porque es un directorio y admite ISO. En `local-lvm` no sale esa opción, solo Discos de la VM y Volúmenes de CT. Un pool LVM-thin no sirve para guardar una ISO porque no tiene sistema de archivos, solo reparte espacio para crear discos, y una ISO es un archivo que tiene que ir en una carpeta.
+
+![Almacenamientos en el panel](../evidencias/capturas-o-salidas/9.png)
+
+Almacenamientos del nodo en Datacenter > Storage: `backups`, `local` y `local-lvm`, con el contenido que admite cada uno.
+
+![pvesm status y df -h](../evidencias/capturas-o-salidas/10.png)
+
+Salida de `pvesm status` y `df -h` antes de crear `backups`.
+
+![Subir ISO en local](../evidencias/capturas-o-salidas/26.png)
+
+Ventana para cargar una ISO en `local`, que sí admite ISO.
+
+![local-lvm sin ISO](../evidencias/capturas-o-salidas/27.png)
+
+`local-lvm` es LVM-Thin y solo admite discos de VM y volúmenes de contenedores, no ISO.
+
+#### Destino de las copias
+
+Ya tenía creado el almacenamiento `backups` en `/srv/backups` con contenido Backup, así que uso ese para las copias y no creo otro.
+
+```bash
 # Crear el almacenamiento de backups
 mkdir -p /srv/backups
 pvesm add dir backups --path /srv/backups --content backup
 pvesm status
+
+# Comprobar dónde está
+findmnt -T /srv/backups
+df -h /srv/backups
 ```
 
-En `df -h`, `local` y `backups` aparecen dentro de `/dev/mapper/pve-root`, porque los dos son carpetas de `/`. Por eso `pvesm status` les da el mismo espacio. `local-lvm` no sale en `df` porque es un volumen que no se monta: los discos de las máquinas se crean como volúmenes dentro de él. El disco de la VM es de 80 GB, pero entre `local` y `local-lvm` suman unos 60 GB, el resto es swap, metadatos de LVM y espacio libre que reserva el instalador.
+Con `findmnt -T` se ve que `/srv/backups` no tiene un disco propio, está dentro de `/dev/mapper/pve-root`, el mismo volumen que el sistema. Tiene 24G libres de 30G. La copia de verdad se hará en la fase 9.
+
+![Almacenamiento de backups](../evidencias/capturas-o-salidas/11.png)
+
+Creación del almacenamiento `backups` y comprobación de que aparece activo.
+
+![Destino de copias](../evidencias/capturas-o-salidas/25.png)
+
+`findmnt -T` y `df -h` de `/srv/backups`, está en `pve-root` y tiene 24G libres.
 
 **Espacio del anfitrión:**
 
@@ -118,18 +192,6 @@ df -h ~/"VirtualBox VMs"
 El disco `pve-pena.vdi` es dinámico: ahora ocupa 4,2 GB y puede crecer hasta 80 GB. En el disco real del anfitrión quedan 138 GB libres, así que hay espacio de sobra para que crezca.
 
 Advertencia: Las copias de `backups` se guardan en el mismo VDI y en el mismo disco físico que el laboratorio. Si ese disco falla, se perderían a la vez las máquinas y sus copias. En un entorno real las copias deberían ir a otro disco o a otro equipo.
-
-![Almacenamientos en el panel](../evidencias/capturas-o-salidas/9.png)
-
-Almacenamientos del nodo en Datacenter > Storage: `backups`, `local` y `local-lvm`, con el contenido que admite cada uno.
-
-![pvesm status y df -h](../evidencias/capturas-o-salidas/10.png)
-
-Salida de `pvesm status` y `df -h` antes de crear `backups`.
-
-![Almacenamiento de backups](../evidencias/capturas-o-salidas/11.png)
-
-Creación del almacenamiento `backups` y comprobación de que aparece activo.
 
 ![Espacio del anfitrión](../evidencias/capturas-o-salidas/12.png)
 
