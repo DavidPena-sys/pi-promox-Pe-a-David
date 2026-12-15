@@ -10,7 +10,7 @@ Montar un laboratorio de virtualización con Proxmox para practicar la administr
 
 ## Modalidad
 
-Virtualizada, Proxmox VE 9.2 dentro de una máquina de VirtualBox 7.2.4 en el equipo de clase. Se eligió esta opción porque no hay suficientes equipos para toda la clase entonces se eligió que todo el mundo lo hiciera de esta manera.
+Virtualizada, Proxmox VE dentro de una máquina de VirtualBox 7.2.4 en el equipo de clase. Se instaló la 9.2 y después se actualizó a la 9.3.1. Se eligió esta opción porque no hay suficientes equipos para toda la clase entonces se eligió que todo el mundo lo hiciera de esta manera.
 
 ## Indice de documentacion
 
