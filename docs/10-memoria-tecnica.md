@@ -38,7 +38,7 @@ El inventario se hizo sobre el PC dado por el profesor en clase (Pentium G4560, 
 
 [Inventario](01-inventario-hardware.md)
 
-## Diseno de red
+## Diseño de red
 
 El nodo tiene dos bridges: `vmbr0` (10.0.2.20/24) sobre el adaptador NAT de VirtualBox, para salir a Internet, y `vmbr1` (192.168.56.20/24) sobre el adaptador solo-anfitrión, para la gestión y la red del laboratorio. `srv-aso` (.30) y `cli-linux` (.40) irán en `vmbr1`.
 
