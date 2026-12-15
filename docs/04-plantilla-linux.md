@@ -14,15 +14,15 @@ He elegido Debian 13 porque es el mismo sistema que lleva Proxmox por debajo. La
 
 La ISO la he descargado directamente desde Proxmox, con **Descargar desde URL**, y se guarda en `local`.
 
-![Descarga de la ISO desde URL](../evidencias/50.png)
-![ISO descargada en local](../evidencias/51.png)
+![Descarga de la ISO desde URL](../evidencias/capturas-o-salidas/50.png)
+![ISO descargada en local](../evidencias/capturas-o-salidas/51.png)
 
 ### Descarga de la plantilla del contenedor
 
 También he descargado la plantilla de Debian 13 para contenedores, desde **local > Plantillas de CT > Plantillas**. La descarga termina bien y comprueba el checksum.
 
-![Descarga de la plantilla CT](../evidencias/72.png)
-![Plantilla en local](../evidencias/73.png)
+![Descarga de la plantilla CT](../evidencias/capturas-o-salidas/72.png)
+![Plantilla en local](../evidencias/capturas-o-salidas/73.png)
 
 ### NAT en el nodo
 
@@ -32,8 +32,10 @@ La VM va en vmbr1, que es la red solo-anfitrión, y esa red no tiene Internet. S
     post-up   iptables -t nat -A POSTROUTING -s 192.168.56.0/24 -o vmbr0 -j MASQUERADE
     post-down iptables -t nat -D POSTROUTING -s 192.168.56.0/24 -o vmbr0 -j MASQUERADE
 
-![Configuración de vmbr1 con NAT](../evidencias/52.png)
-![Reenvío activo y regla MASQUERADE](../evidencias/53.png)
+Lo he aplicado con `ifreload -a`. El reenvío sale a `1` y aparece la regla MASQUERADE.
+
+![Configuración de vmbr1 con NAT](../evidencias/capturas-o-salidas/52.png)
+![Reenvío activo y regla MASQUERADE](../evidencias/capturas-o-salidas/53.png)
 
 ## 2. Preparación
 
@@ -53,14 +55,14 @@ La he creado con **Crear VM** con estos valores:
 
 He marcado Descartar porque local-lvm es LVM-thin, así lo que borra la VM se libera también en el pool.
 
-![General](../evidencias/54.png)
-![SO](../evidencias/55.png)
-![Sistema](../evidencias/56.png)
-![Discos](../evidencias/57.png)
-![CPU](../evidencias/58.png)
-![Memoria](../evidencias/59.png)
-![Red](../evidencias/60.png)
-![Resumen de la VM](../evidencias/61.png)
+![General](../evidencias/capturas-o-salidas/54.png)
+![SO](../evidencias/capturas-o-salidas/55.png)
+![Sistema](../evidencias/capturas-o-salidas/56.png)
+![Discos](../evidencias/capturas-o-salidas/57.png)
+![CPU](../evidencias/capturas-o-salidas/58.png)
+![Memoria](../evidencias/capturas-o-salidas/59.png)
+![Red](../evidencias/capturas-o-salidas/60.png)
+![Resumen de la VM](../evidencias/capturas-o-salidas/61.png)
 
 ### Instalación de Debian
 
@@ -73,17 +75,17 @@ He usado la instalación normal, en modo texto. En vmbr1 no hay DHCP, por eso la
 - Réplica deb.debian.org
 - Solo servidor SSH y utilidades estándar, sin escritorio
 
-![Arranque desde la ISO](../evidencias/62.png)
-![IP manual](../evidencias/63.png)
-![Pasarela](../evidencias/64.png)
-![Nombre de la máquina](../evidencias/65.png)
-![Selección de programas](../evidencias/66.png)
+![Arranque desde la ISO](../evidencias/capturas-o-salidas/62.png)
+![IP manual](../evidencias/capturas-o-salidas/63.png)
+![Pasarela](../evidencias/capturas-o-salidas/64.png)
+![Nombre de la máquina](../evidencias/capturas-o-salidas/65.png)
+![Selección de programas](../evidencias/capturas-o-salidas/66.png)
 
 ### Comprobación después de instalar
 
 Al entrar compruebo el nombre, la IP, el disco y que tiene Internet con `apt update`. El ping a Internet no contesta porque la red no deja pasar el ICMP, pero `apt update` descarga sin errores.
 
-![Primer login y comprobaciones](../evidencias/67.png)
+![Primer login y comprobaciones](../evidencias/capturas-o-salidas/67.png)
 
 ### Configuración mínima
 
@@ -93,16 +95,16 @@ Al entrar compruebo el nombre, la IP, el disco y que tiene Internet con `apt upd
 
 Queda con la zona horaria Europe/Madrid, SSH y el agente funcionando, y `david` en el grupo sudo.
 
-![Configuración mínima](../evidencias/68.png)
+![Configuración mínima](../evidencias/capturas-o-salidas/68.png)
 
 Con el agente QEMU, Proxmox ya ve la IP de la VM en el resumen.
 
-![Resumen con la IP del agente](../evidencias/69.png)
+![Resumen con la IP del agente](../evidencias/capturas-o-salidas/69.png)
 
 Por último he quitado la ISO del CD, porque la plantilla no tiene que llevarla.
 
-![Quitar la ISO](../evidencias/70.png)
-![Hardware final de la VM](../evidencias/71.png)
+![Quitar la ISO](../evidencias/capturas-o-salidas/70.png)
+![Hardware final de la VM](../evidencias/capturas-o-salidas/71.png)
 
 ## 3. Conversión y clon de ensayo
 
