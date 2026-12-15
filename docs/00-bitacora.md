@@ -73,4 +73,18 @@ commit dentro de su entrada de bitacora.
 - Incidencias y solucion o estado pendiente: la cuenta `alumno-lectura@pve` y el rol `AulaLectura` siguen creados sin ninguna asignación. Pendiente de borrarlos si el profesor indica que no se usan más.
 - Siguiente paso: Fase 5, crear la plantilla Linux y probar el clonado.
 
+## Sesion 07 - 15/12/2026
+
+- Objetivo: Fase 5, preparar las dos bases Linux, una máquina virtual y un contenedor, para convertirlas después en plantilla.
+- Acciones realizadas: he actualizado Proxmox de 9.2.2 a 9.3.1 desde el repositorio no-subscription. He descargado la ISO de Debian 13.6 netinst en `local` con Descargar desde URL y la plantilla de contenedor `debian-13-standard_13.6-1`. He puesto NAT en el nodo editando `/etc/network/interfaces` para que `vmbr1` tenga Internet. He creado e instalado la VM 900 `linux-base-v1` y la he configurado con el usuario `david` con sudo, SSH, zona horaria, paquetes básicos y agente QEMU, y le he quitado la ISO. He creado el contenedor 901 `lxc-base-v1`, lo he actualizado, he instalado `sudo` y lo he configurado igual que la VM. Todo está documentado en `04-plantilla-linux.md`.
+- Decisiones y motivos: uso Debian 13 porque es el mismo sistema que lleva Proxmox por debajo, y la ISO netinst porque pesa poco. La VM tiene 1 vCPU, 1 GiB y 8 GiB en `local-lvm` con Descartar activado, porque `local-lvm` es LVM-thin. El contenedor tiene 1 núcleo, 512 MiB y 4 GiB, y es sin privilegios para que su root no sea root en el nodo. La VM va en 192.168.56.60 y el contenedor en 192.168.56.61, con el nodo como puerta de enlace. La contraseña de root de la VM la dejé vacía para que `david` quedara con sudo. Como el profesor dijo que aún no hemos llegado a la plantilla, no las he convertido.
+- Pruebas y resultados: en las dos bases `hostname -f` da el nombre con `.lab`, la IP es la del diseño y `apt update` descarga sin errores, así que el NAT funciona. Zona horaria Europe/Madrid, SSH activo y `david` en el grupo sudo. En la VM el agente QEMU funciona y Proxmox ve su IP en el resumen.
+- Documentos o evidencias: [Plantilla Linux](04-plantilla-linux.md) y las capturas 50 a 84.
+- Incidencias y solucion o estado pendiente:
+  - `vmbr1` no tenía Internet y el instalador no podía descargar paquetes. Solucionado con NAT en el nodo.
+  - El ping a Internet da 100% de pérdida porque la red bloquea el ICMP. Lo compruebo con `apt update`.
+  - La contraseña del contenedor tenía que tener 5 caracteres o más. Solucionado.
+  - La plantilla del contenedor no traía `sudo`. Lo instalé con apt.
+- Siguiente paso: convertir las dos bases en plantilla, hacer los clones de ensayo y las pruebas, cuando lo veamos en clase.
+
 [Volver al indice](../README.md)
